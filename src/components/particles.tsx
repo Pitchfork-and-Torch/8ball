@@ -26,36 +26,12 @@ export function Particles({ burstKey, origin }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const partsRef = useRef<Particle[]>([]);
   const rafRef = useRef(0);
-
-  useEffect(() => {
-    if (burstKey === 0) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const ox = origin?.x ?? rect.width / 2;
-    const oy = origin?.y ?? rect.height * 0.55;
-
-    const next: Particle[] = [];
-    const count = 72;
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const speed = 4 + Math.random() * 12;
-      next.push({
-        x: ox,
-        y: oy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - Math.random() * 4,
-        life: 0,
-        max: 40 + Math.random() * 40,
-        size: 3 + Math.random() * 7,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)]!,
-        rot: Math.random() * Math.PI,
-        vr: (Math.random() - 0.5) * 0.3,
-        shape: Math.floor(Math.random() * 3) as 0 | 1 | 2,
-      });
-    }
-    partsRef.current = [...partsRef.current, ...next].slice(-200);
-  }, [burstKey, origin]);
+  const loopRef = useRef<() => void>(() => {});
+  // Read the latest origin inside the burst effect. Depending on `origin` itself
+  // spawned a second burst: fire() updates origin immediately, then burstKey 320ms
+  // later, and both were effect dependencies.
+  const originRef = useRef(origin);
+  originRef.current = origin;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,7 +49,7 @@ export function Particles({ burstKey, origin }: Props) {
     resize();
     window.addEventListener("resize", resize);
 
-    const tick = () => {
+    const frame = () => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
@@ -113,15 +89,58 @@ export function Particles({ burstKey, origin }: Props) {
         }
         ctx.restore();
       }
-      rafRef.current = requestAnimationFrame(tick);
+      if (parts.length === 0) {
+        rafRef.current = 0;
+        return;
+      }
+      rafRef.current = requestAnimationFrame(frame);
     };
-    rafRef.current = requestAnimationFrame(tick);
+
+    loopRef.current = () => {
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(frame);
+    };
 
     return () => {
       cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      loopRef.current = () => {};
       window.removeEventListener("resize", resize);
     };
   }, []);
+
+  useEffect(() => {
+    if (burstKey === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const point = originRef.current;
+    const ox = point?.x ?? rect.width / 2;
+    const oy = point?.y ?? rect.height * 0.55;
+
+    const next: Particle[] = [];
+    const count = 72;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 4 + Math.random() * 12;
+      next.push({
+        x: ox,
+        y: oy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - Math.random() * 4,
+        life: 0,
+        max: 40 + Math.random() * 40,
+        size: 3 + Math.random() * 7,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]!,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        shape: Math.floor(Math.random() * 3) as 0 | 1 | 2,
+      });
+    }
+    partsRef.current = [...partsRef.current, ...next].slice(-200);
+    loopRef.current();
+  }, [burstKey]);
 
   return (
     <canvas

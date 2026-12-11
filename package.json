@@ -1,12 +1,19 @@
 {
   "name": "eightball",
   "private": true,
+  "description": "Shake a magic eight ball in the browser: classic answers, permission slips, dares, ideas, and affirmations.",
+  "license": "MIT",
+  "homepage": "https://8ball.grok.me",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pitchfork-and-Torch/8ball.git"
+  },
   "sideEffects": false,
   "type": "module",
   "overrides": {
     "nf3": "0.3.17",
     "nanoid": "3.3.18",
-    "js-yaml": "4.3.1",
+    "js-yaml": "4.3.3",
     "postcss": "8.5.23"
   },
   "scripts": {
@@ -22,7 +29,7 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.5.3",
     "@hookform/resolvers": "^5.0.0",
-    "better-auth": "^1.4.0",
+    "better-auth": "1.6.25",
     "kysely": "^0.28.5",
     "pg": "^8.16.3",
     "@radix-ui/react-accordion": "^1.2.12",

@@ -305,12 +305,12 @@ export function EightBall() {
 
       <div
         ref={stageRef}
-        className="relative z-10 mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-5 sm:px-6 sm:pt-8"
+        className="relative z-10 mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(2rem,env(safe-area-inset-top))]"
       >
         <Particles burstKey={burstKey} origin={origin} />
 
-        <header className="stagger-item relative z-40 flex items-start justify-between gap-3">
-          <div>
+        <header className="stagger-item relative z-40 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="font-display text-[0.7rem] tracking-[0.35em] text-muted uppercase">
               8ball.grok.me
             </p>
@@ -325,11 +325,14 @@ export function EightBall() {
             <button
               type="button"
               onClick={() => {
-                setSoundOn((s) => !s);
-                tick();
+                const next = !soundOn;
+                setSoundOn(next);
+                // tick() no-ops while sound is still off, so force the unmute click.
+                if (next) tick(true);
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/80 text-fg backdrop-blur transition-colors hover:border-primary/50 hover:text-primary"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/80 text-fg backdrop-blur transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               aria-label={soundOn ? "Mute sound" : "Enable sound"}
+              aria-pressed={soundOn}
             >
               {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -340,12 +343,18 @@ export function EightBall() {
                 tick();
               }}
               className={cn(
-                "flex h-11 items-center gap-2 rounded-full border border-border bg-surface/80 px-3.5 text-sm font-medium backdrop-blur transition-colors hover:border-primary/50",
+                "flex h-11 items-center gap-2 rounded-full border border-border bg-surface/80 px-3.5 text-sm font-medium backdrop-blur transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                 showHistory && "border-primary/50 text-primary",
               )}
               aria-expanded={showHistory}
+              aria-controls={showHistory ? "shake-history" : undefined}
+              aria-label={
+                hydrated
+                  ? `History, ${count} ${count === 1 ? "shake" : "shakes"}`
+                  : "History"
+              }
             >
-              <History className="h-4 w-4" />
+              <History className="h-4 w-4" aria-hidden />
               <span className="tabular-nums">{hydrated ? count : " - "}</span>
             </button>
           </div>
@@ -361,6 +370,7 @@ export function EightBall() {
               <button
                 key={m.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   // Mode swap mid-hold left charging=true so pointerup shook
                   // under the new mode. Mid-shake swaps also raced the result.
@@ -374,9 +384,9 @@ export function EightBall() {
                   tick();
                 }}
                 className={cn(
-                  "shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-all duration-200",
+                  "shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                   active
-                    ? "border-primary bg-primary text-primary-fg shadow-[0_0_24px_-6px_var(--color-primary)]"
+                    ? "border-primary bg-primary text-bg shadow-[0_0_24px_-6px_var(--color-primary)]"
                     : "border-border bg-surface/60 text-muted hover:border-fg/25 hover:text-fg",
                 )}
               >
@@ -389,12 +399,14 @@ export function EightBall() {
 
         {showQuestion && (
           <div className="stagger-item stagger-3 relative z-40 mt-4">
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted uppercase">
+            <label htmlFor="eight-ball-question" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted uppercase">
               <HelpCircle className="h-3.5 w-3.5" />
               Your question
             </label>
             <input
+              id="eight-ball-question"
               type="text"
+              autoComplete="off"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
@@ -411,7 +423,7 @@ export function EightBall() {
               }}
               placeholder="Should I text them back?"
               maxLength={120}
-              className="w-full rounded-2xl border border-border bg-surface/80 px-4 py-3.5 text-base text-fg outline-none transition placeholder:text-muted/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/30"
+              className="w-full rounded-2xl border border-border bg-surface/80 px-4 py-3.5 text-base text-fg outline-none transition placeholder:text-muted focus:border-primary/50 focus:ring-2 focus:ring-primary/30"
             />
           </div>
         )}
@@ -472,7 +484,12 @@ export function EightBall() {
                 "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/40",
                 charging && "translate-y-0.5",
               )}
-              aria-label="Shake the eight ball"
+              aria-label={
+                charging || shaking || ballShaking
+                  ? "Shaking the eight ball"
+                  : "Shake the eight ball"
+              }
+              aria-busy={charging || shaking || ballShaking}
             >
               <span
                 className="pointer-events-none absolute left-[18%] top-[12%] h-[28%] w-[38%] rounded-full bg-fg/10 blur-md"
@@ -511,6 +528,10 @@ export function EightBall() {
           </p>
         </div>
 
+        <p className="sr-only" aria-live="polite">
+          {result ? `${result.headline}. ${result.body}` : ""}
+        </p>
+        <p className="sr-only" aria-live="polite">{copied ? "Copied result" : ""}</p>
         <div className="relative z-40 min-h-[9.5rem]">
           {result ? (
             <article
@@ -541,8 +562,8 @@ export function EightBall() {
                 <button
                   type="button"
                   onClick={copyResult}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-bg/50 text-muted transition-colors hover:border-primary/40 hover:text-fg"
-                  aria-label="Copy result"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-bg/50 text-muted transition-colors hover:border-primary/40 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                  aria-label={copied ? "Copied result" : "Copy result"}
                 >
                   {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -557,13 +578,13 @@ export function EightBall() {
         </div>
 
         {showHistory && (
-          <aside className="animate-result relative z-40 mt-5 rounded-3xl border border-border bg-surface/90 p-4 backdrop-blur-md sm:p-5">
+          <aside id="shake-history" className="animate-result relative z-40 mt-5 rounded-3xl border border-border bg-surface/90 p-4 backdrop-blur-md sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-lg tracking-tight">History</h3>
               <button
                 type="button"
                 onClick={clearHistory}
-                className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-primary/40 hover:text-fg"
+                className="flex h-11 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-muted transition-colors hover:border-primary/40 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Reset
@@ -574,30 +595,32 @@ export function EightBall() {
             ) : (
               <ul className="max-h-56 space-y-2 overflow-y-auto pr-1">
                 {history.map((h) => (
-                  <li
-                    key={h.id}
-                    className="cursor-pointer rounded-2xl border border-border/70 bg-bg/40 px-3.5 py-3 transition-colors hover:border-primary/30"
-                    onClick={() => {
-                      // Mid-shake history recall used to show the old item, then the
-                      // 320ms fire timeout resurrected a new result and bumped count.
-                      // Bump epoch so in-flight shake timeouts no-op (same idea as Reset).
-                      shakeEpoch.current += 1;
-                      cancelAnimationFrame(chargeRaf.current);
-                      setCharging(false);
-                      setCharge(0);
-                      setBallShaking(false);
-                      setShaking(false);
-                      setFlash(false);
-                      setResult(h);
-                      setRevealing(true);
-                      tick();
-                    }}
-                  >
-                    <p className="text-[0.65rem] font-semibold tracking-wider text-muted uppercase">
-                      {MODES.find((m) => m.id === h.mode)?.label}
-                    </p>
-                    <p className="mt-0.5 font-display text-base leading-snug">{h.headline}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted">{h.body}</p>
+                  <li key={h.id}>
+                    <button
+                      type="button"
+                      className="w-full rounded-2xl border border-border/70 bg-bg/40 px-3.5 py-3 text-left transition-colors hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                      onClick={() => {
+                        // Mid-shake history recall used to show the old item, then the
+                        // 320ms fire timeout resurrected a new result and bumped count.
+                        // Bump epoch so in-flight shake timeouts no-op (same idea as Reset).
+                        shakeEpoch.current += 1;
+                        cancelAnimationFrame(chargeRaf.current);
+                        setCharging(false);
+                        setCharge(0);
+                        setBallShaking(false);
+                        setShaking(false);
+                        setFlash(false);
+                        setResult(h);
+                        setRevealing(true);
+                        tick();
+                      }}
+                    >
+                      <p className="text-[0.65rem] font-semibold tracking-wider text-muted uppercase">
+                        {MODES.find((m) => m.id === h.mode)?.label}
+                      </p>
+                      <p className="mt-0.5 font-display text-base leading-snug">{h.headline}</p>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted">{h.body}</p>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -605,9 +628,9 @@ export function EightBall() {
           </aside>
         )}
 
-        <footer className="relative z-40 mt-8 flex flex-col items-center gap-1 text-center text-[0.7rem] tracking-wide text-muted/80">
+        <footer className="relative z-40 mt-8 flex flex-col items-center gap-1 text-center text-[0.7rem] tracking-wide text-muted">
           <p>All answers are final until you shake again</p>
-          <p className="font-display text-xs tracking-[0.3em] text-muted/50 uppercase">
+          <p className="font-display text-xs tracking-[0.3em] uppercase">
             8ball.grok.me
           </p>
         </footer>

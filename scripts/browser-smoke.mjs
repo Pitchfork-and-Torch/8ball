@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
  * Lightweight headless load + screenshot for http://127.0.0.1:8080 (or argv URL).
- * Does not try to "play" the app  -  just proves the page loads and captures a PNG
- * the agent can Read. Exit 0 on success, 1 on navigation failure, 2 if console errors.
+ * Proves the page loads and writes a PNG. Exit 0 on success, 1 on navigation
+ * failure, 2 if the page logs console errors.
  *
- * Screenshots default under /workspace/screenshots/ (never /tmp) so they live on
- * the workspace volume and stay readable by agent tools.
+ * The PNG path is the second argument. It defaults to screenshots/smoke.png
+ * under the current directory, which is created when missing.
  */
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium } from "playwright";
 
 const url = process.argv[2] || "http://127.0.0.1:8080/";
-const outPng = process.argv[3] || "/workspace/screenshots/app-builder-preview.png";
+const outPng = process.argv[3] || "screenshots/smoke.png";
 const timeoutMs = Number(process.env.BROWSER_SMOKE_TIMEOUT_MS || 45000);
 
 mkdirSync(dirname(outPng), { recursive: true });

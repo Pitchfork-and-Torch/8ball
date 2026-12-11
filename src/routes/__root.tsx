@@ -23,8 +23,18 @@ export const Route = createRootRoute({
         content: "Ask a question. Shake the ball. Blame the triangle  -  not yourself.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://8ball.grok.me/" },
+      { property: "og:site_name", content: "8BALL" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "8BALL  -  8ball.grok.me" },
+      {
+        name: "twitter:description",
+        content: "Ask a question. Shake the ball. Blame the triangle  -  not yourself.",
+      },
     ],
     links: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "canonical", href: "https://8ball.grok.me/" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

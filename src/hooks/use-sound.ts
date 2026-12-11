@@ -14,8 +14,15 @@ export function useSound(enabled: boolean) {
   }, []);
 
   const blip = useCallback(
-    (freq: number, duration: number, type: OscillatorType = "square", gain = 0.08) => {
-      if (!enabled) return;
+    (
+      freq: number,
+      duration: number,
+      type: OscillatorType = "square",
+      gain = 0.08,
+      force = false,
+    ) => {
+      // `force` plays the unmute click while sound is still off in this render.
+      if (!enabled && !force) return;
       const ctx = getCtx();
       if (!ctx) return;
       void ctx.resume();
@@ -57,7 +64,10 @@ export function useSound(enabled: boolean) {
     setTimeout(() => blip(1760, 0.12, "sine", 0.03), 140);
   }, [enabled, getCtx, blip]);
 
-  const tick = useCallback(() => blip(520, 0.04, "square", 0.04), [blip]);
+  const tick = useCallback(
+    (force = false) => blip(520, 0.04, "square", 0.04, force),
+    [blip],
+  );
   const whoosh = useCallback(() => {
     if (!enabled) return;
     const ctx = getCtx();
