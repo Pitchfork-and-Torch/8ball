@@ -31,9 +31,8 @@ function pgliteBootstrapPlugin(): Plugin {
 }
 
 /**
- * Live-preview OAuth popup  -  handled HERE so the agent never has to create a
- * `/auth/popup` route (and cannot break it by scaffolding a React page that
- * paints the full app shell in the popup).
+ * Live-preview OAuth popup. Handled here so a page at `/auth/popup` cannot
+ * replace this response with the full app shell.
  *
  * `signIn` (client.ts) opens `/auth/popup?providerId=...` in a top-level window.
  * This middleware runs before TanStack Start, calls `handleAuthPopupRequest`,
@@ -46,8 +45,8 @@ function authPopupPlugin(): Plugin {
     apply: "serve",
     configureServer(server) {
       // Register immediately (not in a returned post-hook) so we run BEFORE
-      // TanStack Start / the SPA HTML fallback. A model-authored
-      // `src/routes/auth/popup.tsx` React page must never win this path.
+      // TanStack Start / the SPA HTML fallback. A React page at
+      // `src/routes/auth/popup.tsx` must never win this path.
       server.middlewares.use(async (req, res, next) => {
         try {
           const rawUrl = req.url ?? "";
@@ -122,8 +121,7 @@ function authPopupPlugin(): Plugin {
 // `0.0.0.0:8080` is the live-preview contract  -  don't change host/port.
 // Keep `nitro` gated to `build` (the Vercel deploy target): enabled in dev it
 // opens a second dev-server port, which breaks the single-port preview.
-// The dev server starts once `src/router.tsx` and `src/routes/` exist  -  see
-// AGENTS.md § "First scaffold".
+// The dev server starts once `src/router.tsx` and `src/routes/` exist.
 export default defineConfig(({ command }) => ({
   server: {
     host: "0.0.0.0",
