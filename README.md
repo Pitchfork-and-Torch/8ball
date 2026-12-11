@@ -29,6 +29,15 @@ Then open http://127.0.0.1:8080
 - `npm run typecheck` runs the TypeScript checker.
 - `npm run lint` runs the linter.
 
+## Sign-in callbacks
+
+After the identity provider approves a login, it sends the browser back to this app:
+
+- `/api/auth/oauth2/callback/grok-google`
+- `/api/auth/oauth2/callback/grok-x`
+
+Register those paths on each origin (production and any preview host). Better Auth 1.7 listens on `/api/auth/callback/<providerId>` and this app rewrites the older path onto that route, so the registered URLs stay the same.
+
 ## License
 
 MIT. Copyright (c) 2026 Pitchfork-and-Torch.
