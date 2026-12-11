@@ -30,6 +30,8 @@ export const GROK_ISSUER_DEFAULT = "https://auth.grok.me";
  * Host patterns whose callbacks the preview client accepts. Better Auth derives
  * the live preview's real origin from the request host and validates it against
  * this list (wildcard-matched), so the OAuth `redirect_uri` becomes the concrete
- * `https://<preview-host>/api/auth/oauth2/callback/...` the broker allows.
+ * `https://<preview-host>/api/auth/oauth2/callback/<providerId>` the broker
+ * allows. Better Auth 1.7 defaults to `/api/auth/callback/<providerId>`; this
+ * app sets `callbackPath` so the older path is what the broker still sees.
  */
 export const PREVIEW_ALLOWED_HOSTS = ["*.grok-sandbox.com"] as const;

@@ -147,6 +147,40 @@ export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
+/**
+ * Better Auth 1.7 mounts generic OAuth on `/callback/:id`.
+ * `callbackPath` keeps the authorize and token `redirect_uri` on the older
+ * `/oauth2/callback/:id` path (what the identity provider already allows).
+ * `onRequest` rewrites that request onto the route the library serves.
+ */
+const oauthCallbackCompat = {
+  id: "oauth-callback-compat",
+  init(ctx: {
+    socialProviders: Array<{ id: string; callbackPath?: string }>;
+  }) {
+    return {
+      context: {
+        socialProviders: ctx.socialProviders.map((provider) => {
+          if (!provider.id.startsWith("grok-")) return provider;
+          return {
+            ...provider,
+            callbackPath: `/oauth2/callback/${provider.id}`,
+          };
+        }),
+      },
+    };
+  },
+  async onRequest(request: Request) {
+    const url = new URL(request.url);
+    const marker = "/api/auth/oauth2/callback/";
+    if (!url.pathname.startsWith(marker)) return;
+    const providerId = url.pathname.slice(marker.length).replace(/\/$/, "");
+    if (!providerId || providerId.includes("/")) return;
+    url.pathname = `/api/auth/callback/${providerId}`;
+    return { request: new Request(url, request) };
+  },
+};
+
 const grokOAuthPlugin = authConfigured
   ? genericOAuth({
       config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
@@ -159,6 +193,14 @@ const grokOAuthPlugin = authConfigured
         tokenUrl: grokTokenUrl,
         userInfoUrl: grokUserInfoUrl,
         scopes: ["openid", "profile", "email"],
+        // 1.7 turns PKCE on by default. The broker advertises S256, so leave it on.
+        pkce: true,
+        // 1.7 keys the account on the provider subject. This broker is OIDC:
+        // the stable id is `sub` (plain OAuth would use `id`).
+        accountSubject: ({ profile }) => {
+          const subject = profile.sub ?? profile.id;
+          return subject == null ? "" : String(subject);
+        },
         // `prompt: "login"` forces the broker to re-authenticate against the
         // upstream on every sign-in instead of silently reusing an existing
         // broker session. Combined with the broker sending Google
@@ -229,6 +271,7 @@ export const auth = betterAuth({
     // One genericOAuth provider per upstream (when auth is on), all federating
     // to the broker with the SAME client and differing only by the `idp` hint.
     ...(grokOAuthPlugin ? [grokOAuthPlugin] : []),
+    oauthCallbackCompat,
 
     // Accept `Authorization: Bearer <session-token>` as an alternative to the
     // cookie. Needed for the LIVE PREVIEW: the app runs in an embedded iframe
